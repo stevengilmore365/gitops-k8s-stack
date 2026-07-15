@@ -1,0 +1,131 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: webapp-staging
+
+resources:
+  - ../../base
+
+labels:
+  - pairs:
+      environment: staging
+    includeSelectors: false
+
+patches:
+  - target:
+      kind: Namespace
+    patch: |
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: webapp-staging
+        labels:
+          environment: staging
+  - target:
+      kind: Deployment
+      name: "webapp-frontend"
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: webapp-frontend
+      spec:
+        replicas: 2
+        template:
+          spec:
+            containers:
+              - name: frontend
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 64Mi
+                  limits:
+                    cpu: 200m
+                    memory: 128Mi
+  - target:
+      kind: Deployment
+      name: "webapp-api"
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: webapp-api
+      spec:
+        replicas: 2
+        template:
+          spec:
+            containers:
+              - name: api
+                resources:
+                  requests:
+                    cpu: 100m
+                    memory: 256Mi
+                  limits:
+                    cpu: 500m
+                    memory: 512Mi
+  - target:
+      kind: Deployment
+      name: "webapp-worker"
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: webapp-worker
+      spec:
+        replicas: 2
+        template:
+          spec:
+            containers:
+              - name: worker
+                resources:
+                  requests:
+                    cpu: 100m
+                    memory: 256Mi
+                  limits:
+                    cpu: 500m
+                    memory: 512Mi
+  - target:
+      kind: Ingress
+    patch: |
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: webapp
+      spec:
+        tls:
+          - secretName: webapp-staging-tls
+            hosts:
+              - staging.app.example.com
+        rules:
+          - host: staging.app.example.com
+            http:
+              paths:
+                - path: /
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: webapp-frontend
+                      port:
+                        number: 80
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: "webapp-frontend"
+    patch: |
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: webapp-frontend
+      spec:
+        minReplicas: 2
+        maxReplicas: 5
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: "webapp-api"
+    patch: |
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: webapp-api
+      spec:
+        minReplicas: 2
+        maxReplicas: 8

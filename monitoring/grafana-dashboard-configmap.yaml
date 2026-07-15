@@ -1,0 +1,140 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: webapp-grafana-dashboard
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: webapp
+    app.kubernetes.io/part-of: gitops-stack
+    grafana_dashboard: "1"
+data:
+  webapp-dashboard.json: |
+    {
+      "annotations": { "list": [] },
+      "editable": true,
+      "fiscalYearStartMonth": 0,
+      "graphTooltip": 1,
+      "id": null,
+      "links": [],
+      "panels": [
+        {
+          "title": "Request Rate (RPS)",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+          "targets": [
+            {
+              "expr": "sum(rate(http_requests_total{app_kubernetes_io_name=\"webapp\"}[5m])) by (app_kubernetes_io_component)",
+              "legendFormat": "{{app_kubernetes_io_component}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "reqps" }
+          }
+        },
+        {
+          "title": "Error Rate (%)",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+          "targets": [
+            {
+              "expr": "sum(rate(http_requests_total{app_kubernetes_io_name=\"webapp\",code=~\"5..\"}[5m])) by (app_kubernetes_io_component) / sum(rate(http_requests_total{app_kubernetes_io_name=\"webapp\"}[5m])) by (app_kubernetes_io_component)",
+              "legendFormat": "{{app_kubernetes_io_component}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "percentunit", "thresholds": { "steps": [{ "value": 0, "color": "green" }, { "value": 0.01, "color": "yellow" }, { "value": 0.05, "color": "red" }] } }
+          }
+        },
+        {
+          "title": "Latency P50 / P95 / P99",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket{app_kubernetes_io_name=\"webapp\"}[5m])) by (le, app_kubernetes_io_component))",
+              "legendFormat": "p50 {{app_kubernetes_io_component}}",
+              "refId": "A"
+            },
+            {
+              "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{app_kubernetes_io_name=\"webapp\"}[5m])) by (le, app_kubernetes_io_component))",
+              "legendFormat": "p95 {{app_kubernetes_io_component}}",
+              "refId": "B"
+            },
+            {
+              "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{app_kubernetes_io_name=\"webapp\"}[5m])) by (le, app_kubernetes_io_component))",
+              "legendFormat": "p99 {{app_kubernetes_io_component}}",
+              "refId": "C"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "s" }
+          }
+        },
+        {
+          "title": "CPU Usage",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+          "targets": [
+            {
+              "expr": "sum(rate(container_cpu_usage_seconds_total{app_kubernetes_io_name=\"webapp\"}[5m])) by (app_kubernetes_io_component)",
+              "legendFormat": "{{app_kubernetes_io_component}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "short" }
+          }
+        },
+        {
+          "title": "Memory Usage",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+          "targets": [
+            {
+              "expr": "sum(container_memory_working_set_bytes{app_kubernetes_io_name=\"webapp\"}) by (app_kubernetes_io_component)",
+              "legendFormat": "{{app_kubernetes_io_component}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "bytes" }
+          }
+        },
+        {
+          "title": "Replicas",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 12, "y": 16 },
+          "targets": [
+            {
+              "expr": "kube_deployment_status_ready_replicas{app_kubernetes_io_name=\"webapp\"}",
+              "legendFormat": "{{app_kubernetes_io_component}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "title": "Pod Restarts",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 18, "y": 16 },
+          "targets": [
+            {
+              "expr": "increase(kube_pod_container_status_restarts_total{app_kubernetes_io_name=\"webapp\"}[1h])",
+              "legendFormat": "{{pod}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "thresholds": { "steps": [{ "value": 0, "color": "green" }, { "value": 1, "color": "yellow" }, { "value": 5, "color": "red" }] } }
+          }
+        }
+      ],
+      "schemaVersion": 39,
+      "tags": ["webapp", "gitops"],
+      "templating": { "list": [] },
+      "time": { "from": "now-1h", "to": "now" },
+      "title": "Webapp GitOps Stack",
+      "uid": "webapp-gitops",
+      "version": 1
+    }

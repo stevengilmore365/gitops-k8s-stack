@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - deployment-frontend.yaml
+  - deployment-api.yaml
+  - deployment-worker.yaml
+  - service-frontend.yaml
+  - service-api.yaml
+  - ingress.yaml
+  - hpa-frontend.yaml
+  - hpa-api.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
+  - serviceaccount.yaml
+  - configmap.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/managed-by: kustomize
+      app.kubernetes.io/part-of: gitops-stack
+    includeSelectors: false

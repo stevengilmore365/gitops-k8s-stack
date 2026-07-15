@@ -1,0 +1,144 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: webapp-dev
+
+resources:
+  - ../../base
+
+namePrefix: dev-
+
+labels:
+  - pairs:
+      environment: dev
+    includeSelectors: false
+
+patches:
+  - target:
+      kind: Namespace
+      name: webapp
+    patch: |
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: webapp-dev
+        labels:
+          environment: dev
+  - target:
+      kind: Deployment
+      name: webapp-frontend
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: webapp-frontend
+      spec:
+        replicas: 1
+        template:
+          spec:
+            containers:
+              - name: frontend
+                image: ghcr.io/example/webapp-frontend:latest-dev
+                imagePullPolicy: Always
+                resources:
+                  requests:
+                    cpu: 25m
+                    memory: 32Mi
+                  limits:
+                    cpu: 100m
+                    memory: 64Mi
+  - target:
+      kind: Deployment
+      name: webapp-api
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: webapp-api
+      spec:
+        replicas: 1
+        template:
+          spec:
+            containers:
+              - name: api
+                image: ghcr.io/example/webapp-api:latest-dev
+                imagePullPolicy: Always
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 128Mi
+                  limits:
+                    cpu: 250m
+                    memory: 256Mi
+                env:
+                  - name: LOG_LEVEL
+                    value: "debug"
+  - target:
+      kind: Deployment
+      name: webapp-worker
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: webapp-worker
+      spec:
+        replicas: 1
+        template:
+          spec:
+            containers:
+              - name: worker
+                image: ghcr.io/example/webapp-worker:latest-dev
+                imagePullPolicy: Always
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 128Mi
+                  limits:
+                    cpu: 250m
+                    memory: 256Mi
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: webapp-frontend
+    patch: |
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: webapp-frontend
+      spec:
+        minReplicas: 1
+        maxReplicas: 3
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: webapp-api
+    patch: |
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: webapp-api
+      spec:
+        minReplicas: 1
+        maxReplicas: 5
+  - target:
+      kind: Ingress
+      name: webapp
+    patch: |
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: webapp
+      spec:
+        tls:
+          - secretName: webapp-dev-tls
+            hosts:
+              - dev.app.example.com
+        rules:
+          - host: dev.app.example.com
+            http:
+              paths:
+                - path: /
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: webapp-frontend
+                      port:
+                        number: 80

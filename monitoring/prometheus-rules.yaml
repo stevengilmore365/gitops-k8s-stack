@@ -1,0 +1,74 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: webapp-alerts
+  namespace: webapp
+  labels:
+    app.kubernetes.io/name: webapp
+    app.kubernetes.io/part-of: gitops-stack
+    prometheus: kube-prometheus
+    role: alert-rules
+spec:
+  groups:
+    - name: webapp.pod-health
+      rules:
+        - alert: WebappHighErrorRate
+          expr: |
+            sum(rate(http_requests_total{app_kubernetes_io_name="webapp",code=~"5.."}[5m])) 
+            / sum(rate(http_requests_total{app_kubernetes_io_name="webapp"}[5m])) > 0.05
+          for: 5m
+          labels:
+            severity: critical
+            team: platform
+          annotations:
+            summary: "High error rate on webapp (>5%)"
+            description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes."
+            runbook_url: "https://runbooks.example.com/webapp-high-error-rate"
+
+        - alert: WebappHighLatency
+          expr: |
+            histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{app_kubernetes_io_name="webapp"}[5m])) by (le)) > 2
+          for: 5m
+          labels:
+            severity: warning
+            team: platform
+          annotations:
+            summary: "High p99 latency on webapp (>2s)"
+            description: "p99 latency is {{ $value }}s over the last 5 minutes."
+
+        - alert: WebappPodCrashLooping
+          expr: |
+            rate(kube_pod_container_status_restarts_total{app_kubernetes_io_name="webapp"}[15m]) > 0.1
+          for: 5m
+          labels:
+            severity: critical
+            team: platform
+          annotations:
+            summary: "Webapp pod crash-looping"
+            description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} is restarting frequently."
+
+    - name: webapp.deployment
+      rules:
+        - alert: WebappReplicasMismatch
+          expr: |
+            kube_deployment_spec_replicas{app_kubernetes_io_name="webapp"} 
+            != kube_deployment_status_ready_replicas{app_kubernetes_io_name="webapp"}
+          for: 10m
+          labels:
+            severity: warning
+            team: platform
+          annotations:
+            summary: "Webapp deployment replica mismatch"
+            description: "Deployment {{ $labels.deployment }} has {{ $value }} unready replicas."
+
+        - alert: WebappHPAMaxedOut
+          expr: |
+            kube_horizontalpodautoscaler_status_current_replicas{app_kubernetes_io_name="webapp"}
+            == kube_horizontalpodautoscaler_spec_max_replicas{app_kubernetes_io_name="webapp"}
+          for: 15m
+          labels:
+            severity: warning
+            team: platform
+          annotations:
+            summary: "Webapp HPA at max replicas"
+            description: "HPA {{ $labels.horizontalpodautoscaler }} has been at max capacity for 15 minutes."

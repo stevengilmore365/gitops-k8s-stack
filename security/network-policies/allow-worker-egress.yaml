@@ -1,0 +1,33 @@
+# Allow worker egress to specific external services (databases, queues, etc.).
+# Customize CIDR ranges and ports for your infrastructure.
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-worker-egress
+  namespace: webapp
+  labels:
+    app.kubernetes.io/part-of: gitops-stack
+    security-tier: zero-trust
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: webapp
+      app.kubernetes.io/component: worker
+  policyTypes:
+    - Egress
+  egress:
+    # PostgreSQL (example: RDS in same VPC)
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.0/16  # VPC CIDR — restrict to actual DB IP
+      ports:
+        - protocol: TCP
+          port: 5432
+    # Redis (example: ElastiCache)
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.0/16
+      ports:
+        - protocol: TCP
+          port: 6379

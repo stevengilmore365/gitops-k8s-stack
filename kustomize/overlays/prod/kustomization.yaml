@@ -1,0 +1,149 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: webapp-prod
+
+resources:
+  - ../../base
+
+labels:
+  - pairs:
+      environment: prod
+    includeSelectors: false
+
+patches:
+  - target:
+      kind: Namespace
+    patch: |
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: webapp-prod
+        labels:
+          environment: prod
+  - target:
+      kind: Deployment
+      name: "webapp-frontend"
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: webapp-frontend
+      spec:
+        replicas: 3
+        template:
+          spec:
+            containers:
+              - name: frontend
+                resources:
+                  requests:
+                    cpu: 100m
+                    memory: 128Mi
+                  limits:
+                    cpu: 300m
+                    memory: 256Mi
+  - target:
+      kind: Deployment
+      name: "webapp-api"
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: webapp-api
+      spec:
+        replicas: 3
+        template:
+          spec:
+            containers:
+              - name: api
+                resources:
+                  requests:
+                    cpu: 200m
+                    memory: 512Mi
+                  limits:
+                    cpu: "1"
+                    memory: "1Gi"
+                env:
+                  - name: LOG_LEVEL
+                    value: "warn"
+                  - name: GOMAXPROCS
+                    value: "2"
+  - target:
+      kind: Deployment
+      name: "webapp-worker"
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: webapp-worker
+      spec:
+        replicas: 3
+        template:
+          spec:
+            containers:
+              - name: worker
+                resources:
+                  requests:
+                    cpu: 200m
+                    memory: 512Mi
+                  limits:
+                    cpu: "1"
+                    memory: "1Gi"
+                env:
+                  - name: CONCURRENCY
+                    value: "10"
+  - target:
+      kind: Ingress
+    patch: |
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: webapp
+        annotations:
+          nginx.ingress.kubernetes.io/rate-limit: "100"
+          nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+      spec:
+        tls:
+          - secretName: webapp-prod-tls
+            hosts:
+              - app.example.com
+        rules:
+          - host: app.example.com
+            http:
+              paths:
+                - path: /
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: webapp-frontend
+                      port:
+                        number: 80
+  - target:
+      kind: PodDisruptionBudget
+      name: ".*"
+    patch: |
+      - op: replace
+        path: /spec/minAvailable
+        value: 2
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: "webapp-frontend"
+    patch: |
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: webapp-frontend
+      spec:
+        minReplicas: 3
+        maxReplicas: 15
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: "webapp-api"
+    patch: |
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: webapp-api
+      spec:
+        minReplicas: 3
+        maxReplicas: 25

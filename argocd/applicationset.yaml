@@ -1,0 +1,53 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: webapp-rollout
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: gitops-stack
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            branch: develop
+            autoSync: "true"
+          - env: staging
+            branch: main
+            autoSync: "true"
+          - env: prod
+            branch: main
+            autoSync: "false"
+  template:
+    metadata:
+      name: "webapp-{{env}}"
+      namespace: argocd
+      labels:
+        app.kubernetes.io/part-of: gitops-stack
+        environment: "{{env}}"
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: webapp
+      source:
+        repoURL: https://github.com/example/gitops-k8s-stack.git
+        targetRevision: "{{branch}}"
+        helm:
+          valueFiles:
+            - "$values/charts/webapp/values-{{env}}.yaml"
+        ref: values
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "webapp-{{env}}"
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - PrunePropagationPolicy=foreground
+          - PruneLast=true
+          - ServerSideApply=true
+        retry:
+          limit: 3
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

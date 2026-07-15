@@ -1,0 +1,17 @@
+# Default deny all ingress and egress in the webapp namespace.
+# This is the foundation of zero-trust east-west traffic.
+# Individual allow policies must be created for any required communication.
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: webapp
+  labels:
+    app.kubernetes.io/part-of: gitops-stack
+    security-tier: zero-trust
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress

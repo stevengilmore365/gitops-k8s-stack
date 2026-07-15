@@ -1,0 +1,23 @@
+# Role for webapp pods — read-only access to ConfigMaps and Secrets
+# that belong to the webapp application (not system-wide).
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: webapp-reader
+  namespace: webapp
+  labels:
+    app.kubernetes.io/name: webapp
+    app.kubernetes.io/part-of: gitops-stack
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["webapp-config"]
+    verbs: ["get", "watch"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["webapp-secrets"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["services", "endpoints"]
+    verbs: ["get", "list"]

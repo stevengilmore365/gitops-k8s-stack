@@ -1,0 +1,46 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: webapp
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: gitops-stack
+spec:
+  description: Webapp GitOps project
+  sourceRepos:
+    - "https://github.com/example/gitops-k8s-stack.git"
+  destinations:
+    - namespace: webapp-dev
+      server: https://kubernetes.default.svc
+    - namespace: webapp-staging
+      server: https://kubernetes.default.svc
+    - namespace: webapp-prod
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: "*"
+    - group: apps
+      kind: "*"
+    - group: networking.k8s.io
+      kind: "*"
+    - group: autoscaling
+      kind: "*"
+    - group: policy
+      kind: "*"
+    - group: monitoring.coreos.com
+      kind: "*"
+    - group:bitnami.com
+      kind: SealedSecret
+  roles:
+    - name: ci
+      description: CI pipeline access
+      policies:
+        - p, proj:webapp:ci, applications, sync, webapp/*, allow
+        - p, proj:webapp:ci, applications, get, webapp/*, allow
+      groups:
+        - ci-pipeline
+  orphanedResources:
+    warn: true

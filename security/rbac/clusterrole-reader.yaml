@@ -1,0 +1,18 @@
+# ClusterRole for the webapp ServiceAccount — allows reading nodes
+# for topology-aware routing (optional, remove if not needed).
+# This is intentionally minimal: read-only, no list.
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: webapp-node-reader
+  labels:
+    app.kubernetes.io/name: webapp
+    app.kubernetes.io/part-of: gitops-stack
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list"]

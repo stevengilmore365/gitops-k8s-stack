@@ -1,0 +1,15 @@
+# Rendered output
+/tmp/helm-*.yaml
+/tmp/kustomize-*.yaml
+
+# Helm dependencies
+charts/webapp/charts/
+charts/webapp/Chart.lock
+
+# Secrets (never commit plaintext)
+*.secret.yaml
+*.key
+*.pem
+
+# OS
+.DS_Store

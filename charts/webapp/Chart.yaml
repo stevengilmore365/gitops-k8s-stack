@@ -1,0 +1,17 @@
+apiVersion: v2
+name: webapp
+description: A production-ready 3-tier web application Helm chart
+type: application
+version: 0.1.0
+appVersion: "1.27.0"
+maintainers:
+  - name: platform-team
+    email: platform@example.com
+keywords:
+  - webapp
+  - three-tier
+  - production
+home: https://github.com/example/gitops-k8s-stack
+sources:
+  - https://github.com/example/gitops-k8s-stack
+dependencies: []
