@@ -30,7 +30,6 @@ done
 # 2. Helm template (render + kubeconform)
 # ------------------------------------------------------------------
 info "Helm template + kubeconform"
-HELM_BASES=("values.yaml")
 ENVS=("dev" "staging" "prod")
 for env in "${ENVS[@]}"; do
   helm template "webapp-${env}" "$ROOT/charts/webapp" \
@@ -43,7 +42,7 @@ for env in "${ENVS[@]}"; do
         -schema-location default \
         -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
         -ignore-missing-schemas \
-        /tmp/helm-${env}.yaml 2>&1 | grep -v "^$" | tee /dev/stderr | grep -q "invalid"; then
+        /tmp/helm-${env}.yaml 2>&1 | grep -v "^$" | grep -q "invalid"; then
       fail "kubeconform ${env}"
     else
       ok "kubeconform ${env}"
@@ -67,23 +66,26 @@ for env in "${OVERLAYS[@]}"; do
 done
 
 # ------------------------------------------------------------------
-# 4. YAML syntax check
+# 4. YAML syntax check (skip Helm templates and ArgoCD Go-templated files)
 # ------------------------------------------------------------------
 info "YAML syntax check"
-find "$ROOT" -name '*.yaml' -not -path '*/node_modules/*' | while read -r f; do
-  if python3 -c "import yaml; yaml.safe_load(open('$f'))" 2>/dev/null; then
+while IFS= read -r f; do
+  if python3 -c "import yaml; list(yaml.safe_load_all(open('$f')))" 2>/dev/null; then
     :
   else
     fail "YAML syntax: $f"
   fi
-done
+done < <(find "$ROOT" -name '*.yaml' \
+  -not -path '*/node_modules/*' \
+  -not -path '*/templates/*' \
+  -not -path '*/argocd/applicationset.yaml')
 
 # ------------------------------------------------------------------
 # Summary
 # ------------------------------------------------------------------
 echo ""
 if [[ "$ERRORS" -gt 0 ]]; then
-  printf "\033[1;31m%d errors found.\033[0m\n" "$ERRORS"
+  printf "\033[1;31m%d error(s) found.\033[0m\n" "$ERRORS"
   exit 1
 else
   printf "\033[1;32mAll checks passed.\033[0m\n"

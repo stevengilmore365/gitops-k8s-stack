@@ -80,6 +80,8 @@ api:
       value: "info"
     - name: PORT
       value: "8080"
+  # Set to true to allow HTTPS egress to external APIs/databases
+  egressCIDRs: false
 
 # ---------------------------------------------------------------------------
 # Background worker
@@ -110,6 +112,8 @@ worker:
   env:
     - name: CONCURRENCY
       value: "5"
+  # Set to true to allow HTTPS egress to external APIs/databases
+  egressCIDRs: false
 
 # ---------------------------------------------------------------------------
 # Ingress

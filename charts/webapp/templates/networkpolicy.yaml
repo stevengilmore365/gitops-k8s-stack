@@ -15,7 +15,17 @@ spec:
     - Ingress
     - Egress
   ingress:
-    - from: []
+    # Allow traffic from ingress controller (typically in ingress-nginx namespace)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.ingress.namespace | default "ingress-nginx" }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.frontend.service.targetPort }}
+    # Allow traffic from within the same namespace (internal services)
+    - from:
+        - podSelector: {}
       ports:
         - protocol: TCP
           port: {{ .Values.frontend.service.targetPort }}
@@ -59,12 +69,26 @@ spec:
         - protocol: TCP
           port: {{ .Values.api.service.targetPort }}
   egress:
+    # DNS
     - to: []
       ports:
         - protocol: TCP
           port: 53
         - protocol: UDP
           port: 53
+    # Allow egress to databases and external APIs (configurable via values)
+    {{- if .Values.api.egressCIDRs }}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+    {{- end }}
 {{- end }}
 ---
 {{- if .Values.worker.enabled }}
@@ -84,11 +108,25 @@ spec:
     - Egress
   ingress: []
   egress:
+    # DNS
     - to: []
       ports:
         - protocol: TCP
           port: 53
         - protocol: UDP
           port: 53
+    # Allow egress to databases and external APIs (configurable via values)
+    {{- if .Values.worker.egressCIDRs }}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+    {{- end }}
 {{- end }}
 {{- end }}

@@ -32,7 +32,7 @@ spec:
       kind: "*"
     - group: monitoring.coreos.com
       kind: "*"
-    - group:bitnami.com
+    - group: bitnami.com
       kind: SealedSecret
   roles:
     - name: ci
